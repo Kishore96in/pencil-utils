@@ -9,8 +9,9 @@ Example usage:
 Options:
     -h,--help               Show this help
     -b,--branch             Branch to test.
-    -c,--commit             Check out a particular commit of the target branch.
                             Default: master
+    -c,--commit             Check out a particular commit of the target branch.
+                            Default: latest commit
     -s,--submodules         Check out submodules as well (e.g. astaroth)
 '''
 
