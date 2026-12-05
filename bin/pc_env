@@ -13,6 +13,7 @@ Options:
     -c,--commit             Check out a particular commit of the target branch.
                             Default: latest commit
     -s,--submodules         Check out submodules as well (e.g. astaroth)
+    --debug                 Print debug statements
 '''
 
 #Defaults
@@ -20,6 +21,7 @@ tmp_loc="/var/tmp/pc_env"
 branchname=master
 commit=""
 submodules="false"
+debug="false"
 
 #The configuration file is just a shell script in which variables can be defined.
 config_file="$HOME/.config/pc_env"
@@ -31,7 +33,7 @@ fi
 #https://stackoverflow.com/questions/192249/how-do-i-parse-command-line-arguments-in-bash/29754866#29754866
 set -o errexit -o pipefail -o noclobber -o nounset
 
-LONGOPTS=branch:,help,commit:,submodules
+LONGOPTS=branch:,help,commit:,submodules,debug
 OPTIONS=b:hc:s
 
 PARSED=$(getopt --options=$OPTIONS --longoptions=$LONGOPTS --name "$0" -- "$@") || exit 2
@@ -51,6 +53,10 @@ while true; do
             submodules="true"
             shift 1
             ;;
+        --debug)
+            debug="true"
+            shift 1
+            ;;
         -h|--help)
             echo "$help"
             exit 0
@@ -67,6 +73,8 @@ while true; do
 done
 # END option parsing
 
+debug_prefix="DEBUG(pc_env):"
+
 if test -z "$commit"; then
     latest_commit=$(git -C "$PENCIL_HOME" rev-parse "$branchname")
 else
@@ -79,6 +87,10 @@ fi
 sanitized_repo_name=$(echo $PENCIL_HOME | tr -d ':.') #remove characters which would cause problems in folder names.
 tmpdir="$tmp_loc/$USER/submodules_$submodules/$sanitized_repo_name/$branchname/$latest_commit"
 
+if test "$debug" = "true"; then
+    echo "$debug_prefix going to clone Pencil (commit $latest_commit) into $tmpdir"
+fi
+
 if ! test -e "$tmpdir"; then
     # git clone --depth 1 --revision "$latest_commit" file://"$PENCIL_HOME" "$tmpdir"
     
@@ -86,6 +98,11 @@ if ! test -e "$tmpdir"; then
     git clone --depth 1 file://"$PENCIL_HOME" "$tmpdir"
     git -C "$tmpdir" fetch --depth 1 origin "$latest_commit"
     git -C "$tmpdir" checkout "$latest_commit"
+    if test "$debug" = "true"; then
+        echo "$debug_prefix cloned Pencil successfully"
+    fi
+elif test "$debug" = "true"; then
+    echo "$debug_prefix using already-cloned copy of Pencil"
 fi
 
 set +o nounset +o pipefail #Otherwise there are errors in sourceme.sh
@@ -93,6 +110,9 @@ export PENCIL_HOME="$tmpdir"
 
 if test "$submodules" = "true"; then
     git -C $PENCIL_HOME submodule update --init --recursive --depth 1
+    if test "$debug" = "true"; then
+        echo "$debug_prefix submodules cloned"
+    fi
 fi
 
 if test "$_sourceme" = "set"; then
@@ -102,6 +122,10 @@ fi
 _sourceme_quiet=1
 source "$PENCIL_HOME"/sourceme.sh
 unset _sourceme_quiet
+
+if test "$debug" = "true"; then
+    echo "$debug_prefix sourced sourceme.sh"
+fi
 
 echo "----------------"
 echo "Pencil version info:"
